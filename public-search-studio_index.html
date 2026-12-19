@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101610">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23c4f06b'/%3E%3Ctext x='10' y='24' font-family='Georgia' font-size='25' fill='%2317200c'%3Ef%3C/text%3E%3C/svg%3E">
+  <title>Fieldnotes — Public Search Builder</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101610;
+      --panel: #192119;
+      --panel-raised: #202a21;
+      --line: #334135;
+      --text: #f0f3e9;
+      --muted: #a4b09f;
+      --accent: #c4f06b;
+      --accent-ink: #17200c;
+      --serif: Georgia, "Times New Roman", serif;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 87% 2%, rgba(196,240,107,.1), transparent 31rem),
+        var(--bg);
+    }
+    button, input, select { font: inherit; }
+    button, select { cursor: pointer; }
+    .shell { max-width: 1160px; margin: auto; padding: 28px 34px 60px; }
+    header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 26px; border-bottom: 1px solid var(--line); }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 750; letter-spacing: -.03em; }
+    .brand-mark { display: grid; width: 31px; height: 31px; place-items: center; border-radius: 9px; color: var(--accent-ink); background: var(--accent); font-size: 17px; }
+    .top-note { color: var(--muted); font-size: 12px; letter-spacing: .03em; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 45px; align-items: end; padding: 57px 0 42px; }
+    .eyebrow, .label { color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .15em; text-transform: uppercase; }
+    h1 { max-width: 700px; margin: 12px 0 13px; font: 500 clamp(43px, 6vw, 68px)/.99 var(--serif); letter-spacing: -.055em; }
+    .hero p { max-width: 620px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.65; }
+    .hero-aside { padding: 16px 0 4px 18px; border-left: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.6; }
+    .hero-aside strong { display: block; margin-bottom: 7px; color: var(--text); font-size: 13px; }
+    .workspace { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .8fr); gap: 17px; align-items: start; }
+    .card { border: 1px solid var(--line); border-radius: 13px; background: rgba(25,33,25,.92); }
+    .builder { padding: 22px; }
+    .card-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .card-heading h2 { margin: 0; font-size: 15px; letter-spacing: -.01em; }
+    .step { color: var(--muted); font: 12px var(--serif); }
+    .field { margin-top: 17px; }
+    .field label, .group-label { display: block; margin-bottom: 8px; color: #dce4d6; font-size: 12px; font-weight: 650; }
+    .optional { color: var(--muted); font-weight: 450; }
+    input, select {
+      width: 100%; min-height: 43px; padding: 0 12px;
+      border: 1px solid var(--line); border-radius: 7px; outline: none;
+      color: var(--text); background: #121912; font-size: 13px;
+    }
+    input::placeholder { color: #71806f; }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(196,240,107,.1); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .hint { margin: 7px 0 0; color: #899686; font-size: 11px; line-height: 1.45; }
+    .pills { display: flex; flex-wrap: wrap; gap: 7px; }
+    .pill {
+      padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px;
+      color: #ced7c8; background: #141b14; font-size: 11px; transition: .15s ease;
+    }
+    .pill:hover, .pill.active { border-color: #789344; color: var(--accent); background: #202b1b; }
+    .choices { display: flex; flex-wrap: wrap; gap: 7px; }
+    .choice { display: flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; color: #c8d1c3; background: #141b14; font-size: 11px; }
+    .choice input { width: 13px; min-height: auto; height: 13px; margin: 0; accent-color: var(--accent); }
+    .source-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .preview { margin-top: 22px; padding: 15px; border: 1px solid #394739; border-radius: 8px; background: #111811; }
+    .preview-top { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .preview code { display: block; min-height: 42px; color: #e4edda; font: 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
+    .copy { padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; color: var(--muted); background: transparent; font-size: 10px; }
+    .copy:hover { color: var(--text); border-color: #71806f; }
+    .actions { display: flex; gap: 9px; margin-top: 14px; }
+    .primary, .secondary { min-height: 42px; padding: 0 15px; border-radius: 6px; font-size: 12px; font-weight: 700; }
+    .primary { border: 1px solid var(--accent); color: var(--accent-ink); background: var(--accent); }
+    .primary:hover { background: #d1f58a; }
+    .secondary { border: 1px solid var(--line); color: var(--text); background: #202a21; }
+    .secondary:hover { border-color: #647261; }
+    .side { display: grid; gap: 14px; }
+    .side .card { padding: 19px; }
+    .side-title { display: flex; align-items: center; gap: 8px; margin: 0 0 13px; font-size: 13px; }
+    .side-title span { color: var(--accent); }
+    .template-list { display: grid; gap: 7px; }
+    .template {
+      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 11px; border: 1px solid transparent; border-radius: 7px; text-align: left;
+      color: var(--text); background: #141b14;
+    }
+    .template:hover { border-color: var(--line); background: #202a21; }
+    .template b { display: block; margin-bottom: 3px; font-size: 11px; }
+    .template small { color: var(--muted); font-size: 10px; }
+    .arrow { color: var(--accent); font-size: 15px; }
+    .operator-list { display: grid; gap: 10px; }
+    .operator { display: grid; grid-template-columns: 78px 1fr; gap: 9px; font-size: 10px; line-height: 1.5; }
+    .operator code { color: var(--accent); font: 10px ui-monospace, monospace; }
+    .operator span { color: var(--muted); }
+    .notice { margin-top: 18px; padding: 13px 15px; border-left: 2px solid #839b50; color: #a8b3a3; background: rgba(32,42,33,.52); font-size: 11px; line-height: 1.6; }
+    footer { display: flex; justify-content: space-between; gap: 15px; margin-top: 20px; color: #748171; font-size: 10px; }
+    #status { min-height: 15px; color: var(--accent); font-size: 11px; }
+    @media (max-width: 780px) {
+      .shell { padding: 22px 18px 40px; }
+      .hero { grid-template-columns: 1fr; gap: 20px; padding: 43px 0 30px; }
+      .hero-aside { max-width: 520px; }
+      .workspace { grid-template-columns: 1fr; }
+      .side { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 530px) {
+      .top-note { display: none; }
+      .builder { padding: 17px; }
+      .two-col, .source-row, .side { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; }
+      .actions button { width: 100%; }
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand"><div class="brand-mark">f</div> fieldnotes</div>
+      <div class="top-note">A thoughtful way to search the open web</div>
+    </header>
+
+    <section class="hero">
+      <div>
+        <div class="eyebrow">Public search builder <span aria-hidden="true">/</span> 01</div>
+        <h1>Find the useful<br>things hiding in plain sight.</h1>
+        <p>Combine a topic with a few practical search operators to find public reports, documentation, research, and other open-web sources.</p>
+      </div>
+      <aside class="hero-aside">
+        <strong>Search, with intention.</strong>
+        Build a query, choose a source, and open it in your preferred search engine. No accounts, tracking, or background searches.
+      </aside>
+    </section>
+
+    <main class="workspace">
+      <section class="card builder" aria-labelledby="builder-title">
+        <div class="card-heading">
+          <h2 id="builder-title">Build a search</h2>
+          <span class="step">01 — 03</span>
+        </div>
+
+        <div class="field" style="margin-top:0">
+          <label for="topic">What are you researching?</label>
+          <input id="topic" type="text" placeholder="e.g. urban heat island mitigation" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <span class="group-label">Start with a topic</span>
+          <div class="pills" id="topics">
+            <button class="pill" data-topic="climate adaptation">Climate</button>
+            <button class="pill" data-topic="public health research">Public health</button>
+            <button class="pill" data-topic="renewable energy">Renewable energy</button>
+            <button class="pill" data-topic="accessible design">Accessible design</button>
+            <button class="pill" data-topic="open data">Open data</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="purpose">Search for</label>
+          <select id="purpose">
+            <option value="">Any useful page</option>
+            <option value="filetype:pdf">Reports and papers (PDF)</option>
+            <option value="filetype:csv">Open datasets (CSV)</option>
+            <option value="filetype:pptx">Presentations (PPTX)</option>
+            <option value="intitle:documentation">Documentation</option>
+            <option value="intitle:research">Research pages</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <span class="group-label">Limit to a source <span class="optional">(optional)</span></span>
+          <div class="source-row">
+            <select id="source" aria-label="Choose a source">
+              <option value="">Search the whole web</option>
+              <option value="site:.gov">Government (.gov)</option>
+              <option value="site:.edu">Universities (.edu)</option>
+              <option value="site:who.int">World Health Organization</option>
+              <option value="site:un.org">United Nations</option>
+              <option value="site:arxiv.org">arXiv research</option>
+              <option value="site:docs.python.org">Python documentation</option>
+              <option value="site:developer.mozilla.org">MDN Web Docs</option>
+              <option value="custom">A specific website…</option>
+            </select>
+            <input id="custom-site" type="text" placeholder="example.org" aria-label="Website domain" hidden>
+          </div>
+          <p class="hint">Use a domain such as <code>example.org</code>—no URL path needed.</p>
+        </div>
+
+        <div class="field">
+          <span class="group-label">Search engines</span>
+          <div class="choices" id="engines">
+            <label class="choice"><input type="radio" name="engine" value="google" checked> Google</label>
+            <label class="choice"><input type="radio" name="engine" value="bing"> Bing</label>
+            <label class="choice"><input type="radio" name="engine" value="duckduckgo"> DuckDuckGo</label>
+            <label class="choice"><input type="radio" name="engine" value="brave"> Brave</label>
+            <label class="choice"><input type="radio" name="engine" value="ecosia"> Ecosia</label>
+            <label class="choice"><input type="radio" name="engine" value="yahoo"> Yahoo</label>
+          </div>
+        </div>
+
+        <div class="preview">
+          <div class="preview-top">
+            <span class="label">Your search query</span>
+            <button class="copy" id="copy" type="button">Copy query</button>
+          </div>
+          <code id="query-preview" aria-live="polite">Add a topic to preview your search.</code>
+          <div class="actions">
+            <button class="primary" id="search" type="button">Search the web ↗</button>
+            <button class="secondary" id="reset" type="button">Clear</button>
+          </div>
+          <div id="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section class="card">
+          <h2 class="side-title"><span>✳</span> Quick starts</h2>
+          <div class="template-list">
+            <button class="template" data-template="reports"><span><b>Find public reports</b><small>Research on official sites</small></span><span class="arrow">↗</span></button>
+            <button class="template" data-template="datasets"><span><b>Explore open datasets</b><small>Public CSV resources</small></span><span class="arrow">↗</span></button>
+            <button class="template" data-template="research"><span><b>Browse academic work</b><small>Research papers on arXiv</small></span><span class="arrow">↗</span></button>
+            <button class="template" data-template="docs"><span><b>Find technical docs</b><small>Documentation on MDN</small></span><span class="arrow">↗</span></button>
+          </div>
+        </section>
+        <section class="card">
+          <h2 class="side-title"><span>⌘</span> Operator guide</h2>
+          <div class="operator-list">
+            <div class="operator"><code>site:</code><span>Focus on one public domain, like <code>site:who.int</code>.</span></div>
+            <div class="operator"><code>filetype:</code><span>Find a public document format, like <code>filetype:pdf</code>.</span></div>
+            <div class="operator"><code>intitle:</code><span>Look for a word in a page title, like <code>intitle:research</code>.</span></div>
+            <div class="operator"><code>"phrase"</code><span>Keep a phrase together when searching.</span></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <div class="notice"><strong>Responsible use:</strong> This tool is for finding public information and documentation. It deliberately focuses on ordinary public sources and excludes searches for credentials, private records, exposed systems, and access points. Respect site terms and applicable laws.</div>
+    <footer><span>Fieldnotes · Public web research</span><span>Your query stays in this browser until you choose a search engine.</span></footer>
+  </div>
+  <script>
+    (() => {
+      const topic = document.querySelector("#topic");
+      const purpose = document.querySelector("#purpose");
+      const source = document.querySelector("#source");
+      const customSite = document.querySelector("#custom-site");
+      const preview = document.querySelector("#query-preview");
+      const status = document.querySelector("#status");
+      const providers = {
+        google: "https://www.google.com/search?q=",
+        bing: "https://www.bing.com/search?q=",
+        duckduckgo: "https://duckduckgo.com/?q=",
+        brave: "https://search.brave.com/search?q=",
+        ecosia: "https://www.ecosia.org/search?q=",
+        yahoo: "https://search.yahoo.com/search?p="
+      };
+      const templates = {
+        reports: { purpose: "filetype:pdf", source: "site:.gov", topic: "public report" },
+        datasets: { purpose: "filetype:csv", source: "", topic: "open dataset" },
+        research: { purpose: "filetype:pdf", source: "site:arxiv.org", topic: "research" },
+        docs: { purpose: "intitle:documentation", source: "site:developer.mozilla.org", topic: "web development" }
+      };
+
+      function normalizedDomain(value) {
+        const cleaned = value.trim().replace(/^https?:\/\//i, "").replace(/^www\./i, "").split(/[/?#\s]/)[0].toLowerCase();
+        return /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(cleaned) ? cleaned : "";
+      }
+
+      function buildQuery() {
+        const terms = topic.value.trim().replace(/\s+/g, " ");
+        const parts = [];
+        if (terms) parts.push(terms);
+        if (purpose.value) parts.push(purpose.value);
+        if (source.value === "custom") {
+          const domain = normalizedDomain(customSite.value);
+          if (domain) parts.push(`site:${domain}`);
+        } else if (source.value) {
+          parts.push(source.value);
+        }
+        return parts.join(" ");
+      }
+
+      function updatePreview() {
+        const query = buildQuery();
+        preview.textContent = query || "Add a topic to preview your search.";
+        status.textContent = "";
+      }
+
+      topic.addEventListener("input", updatePreview);
+      purpose.addEventListener("change", updatePreview);
+      source.addEventListener("change", () => {
+        customSite.hidden = source.value !== "custom";
+        if (source.value === "custom") customSite.focus();
+        updatePreview();
+      });
+      customSite.addEventListener("input", updatePreview);
+      document.querySelectorAll("[data-topic]").forEach(button => {
+        button.addEventListener("click", () => {
+          topic.value = button.dataset.topic;
+          updatePreview();
+          topic.focus();
+        });
+      });
+      document.querySelectorAll("[data-template]").forEach(button => {
+        button.addEventListener("click", () => {
+          const preset = templates[button.dataset.template];
+          topic.value = preset.topic;
+          purpose.value = preset.purpose;
+          source.value = preset.source;
+          customSite.hidden = true;
+          updatePreview();
+          topic.focus();
+        });
+      });
+      document.querySelector("#copy").addEventListener("click", async () => {
+        const query = buildQuery();
+        if (!query) {
+          status.textContent = "Add a topic before copying.";
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(query);
+          status.textContent = "Query copied.";
+        } catch {
+          status.textContent = "Copy is unavailable here. Select the query text to copy it.";
+        }
+      });
+      document.querySelector("#search").addEventListener("click", () => {
+        const query = buildQuery();
+        if (!query) {
+          status.textContent = "Add a topic before searching.";
+          topic.focus();
+          return;
+        }
+        const engine = document.querySelector('input[name="engine"]:checked').value;
+        const tab = window.open(providers[engine] + encodeURIComponent(query), "_blank", "noopener,noreferrer");
+        if (!tab) status.textContent = "Your browser blocked the new tab. Allow pop-ups to open search results.";
+      });
+      document.querySelector("#reset").addEventListener("click", () => {
+        topic.value = "";
+        purpose.value = "";
+        source.value = "";
+        customSite.value = "";
+        customSite.hidden = true;
+        document.querySelector('input[name="engine"][value="google"]').checked = true;
+        updatePreview();
+        topic.focus();
+      });
+      updatePreview();
+    })();
+  </script>
+</body>
+</html>
